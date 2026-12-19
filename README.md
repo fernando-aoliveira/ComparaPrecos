@@ -1,5 +1,10 @@
 # 🛒 Comparador de Preços (Android)
 
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-7F52FF.svg?style=flat&logo=kotlin&logoColor=white)](https://kotlinlang.org)
+[![Android](https://img.shields.io/badge/Android-API%2024%2B-3DDC84.svg?style=flat&logo=android&logoColor=white)](https://developer.android.com)
+[![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4.svg?style=flat&logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
+[![Build](https://img.shields.io/badge/Build-Passing-brightgreen.svg?style=flat)](#)
+
 Um aplicativo Android moderno desenvolvido em **Jetpack Compose** e **Material 3** projetado para comparar o custo-benefício de dois produtos (Produto A e Produto B), ajudando o usuário a identificar rapidamente a opção mais econômica no supermercado ou no dia a dia.
 
 ---
@@ -57,8 +62,8 @@ O aplicativo é composto por uma **tela única** contendo:
 
 1. **Clonar o Repositório**:
    ```bash
-   git clone https://github.com/fernando-aoliveira/android-compara-preco.git
-   cd android-compara-preco
+   git clone https://github.com/fernando-aoliveira/ComparaPrecos.git
+   cd ComparaPrecos
    ```
 
 2. **Abrir no Android Studio**:
