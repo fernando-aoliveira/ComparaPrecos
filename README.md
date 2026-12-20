@@ -93,4 +93,6 @@ app/build/outputs/apk/debug/app-debug.apk
 
 ## 📄 Licença
 
-Este projeto foi desenvolvido para fins demonstrativos e educacionais.
+Este projeto está licenciado sob a [Licença MIT](LICENSE).
+
+Foi desenvolvido para fins demonstrativos e educacionais.
