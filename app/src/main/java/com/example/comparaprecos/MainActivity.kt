@@ -4,42 +4,52 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuAnchorType
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.comparaprecos.ui.theme.ComparaPrecosTheme
@@ -81,25 +91,42 @@ enum class UnitOption(val label: String, val category: MeasureCategory, val base
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PriceComparatorScreen() {
-    var priceAStr by remember { mutableStateOf("") }
-    var qtyAStr by remember { mutableStateOf("") }
-    var selectedUnitA by remember { mutableStateOf(UnitOption.KG) }
+    var priceAStr by rememberSaveable { mutableStateOf("") }
+    var qtyAStr by rememberSaveable { mutableStateOf("") }
+    var selectedUnitA by rememberSaveable { mutableStateOf(UnitOption.KG) }
 
-    var priceBStr by remember { mutableStateOf("") }
-    var qtyBStr by remember { mutableStateOf("") }
-    var selectedUnitB by remember { mutableStateOf(UnitOption.KG) }
-
-    var expandedA by remember { mutableStateOf(false) }
-    var expandedB by remember { mutableStateOf(false) }
+    var priceBStr by rememberSaveable { mutableStateOf("") }
+    var qtyBStr by rememberSaveable { mutableStateOf("") }
+    var selectedUnitB by rememberSaveable { mutableStateOf(UnitOption.KG) }
 
     val evaluation = remember(priceAStr, qtyAStr, selectedUnitA, priceBStr, qtyBStr, selectedUnitB) {
         evaluateComparison(priceAStr, qtyAStr, selectedUnitA, priceBStr, qtyBStr, selectedUnitB)
     }
+    val winner = (evaluation as? EvaluationResult.Success)?.winner
+    val focusManager = LocalFocusManager.current
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Comparador de Preços") },
+                title = { Text(stringResource(R.string.app_name)) },
+                actions = {
+                    TextButton(
+                        onClick = {
+                            priceAStr = ""
+                            qtyAStr = ""
+                            priceBStr = ""
+                            qtyBStr = ""
+                            selectedUnitA = UnitOption.KG
+                            selectedUnitB = UnitOption.KG
+                            focusManager.clearFocus()
+                        },
+                        colors = ButtonDefaults.textButtonColors(
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        ),
+                    ) {
+                        Text("Limpar")
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -111,9 +138,11 @@ fun PriceComparatorScreen() {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
+                .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             ProductInputCard(
                 title = "Produto A",
@@ -123,8 +152,8 @@ fun PriceComparatorScreen() {
                 onQtyChange = { qtyAStr = it },
                 selectedUnit = selectedUnitA,
                 onUnitSelected = { selectedUnitA = it },
-                expanded = expandedA,
-                onExpandedChange = { expandedA = it },
+                isWinner = winner == Winner.PRODUCT_A,
+                isLast = false,
             )
 
             ProductInputCard(
@@ -135,11 +164,10 @@ fun PriceComparatorScreen() {
                 onQtyChange = { qtyBStr = it },
                 selectedUnit = selectedUnitB,
                 onUnitSelected = { selectedUnitB = it },
-                expanded = expandedB,
-                onExpandedChange = { expandedB = it },
+                isWinner = winner == Winner.PRODUCT_B,
+                isLast = true,
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
             ResultSection(evaluation = evaluation)
         }
     }
@@ -155,77 +183,101 @@ fun ProductInputCard(
     onQtyChange: (String) -> Unit,
     selectedUnit: UnitOption,
     onUnitSelected: (UnitOption) -> Unit,
-    expanded: Boolean,
-    onExpandedChange: (Boolean) -> Unit,
+    isWinner: Boolean,
+    isLast: Boolean,
 ) {
+    val focusManager = LocalFocusManager.current
+    // Lado a lado só quando há largura suficiente, considerando o tamanho da fonte.
+    val fontScale = LocalDensity.current.fontScale
+
+    val priceField: @Composable (Modifier) -> Unit = { modifier ->
+        OutlinedTextField(
+            value = priceStr,
+            onValueChange = onPriceChange,
+            label = { Text("Preço") },
+            leadingIcon = { Text("R$") },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Decimal,
+                imeAction = ImeAction.Next,
+            ),
+            keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Next) }),
+            modifier = modifier,
+        )
+    }
+    val qtyField: @Composable (Modifier) -> Unit = { modifier ->
+        OutlinedTextField(
+            value = qtyStr,
+            onValueChange = onQtyChange,
+            label = { Text("Quantidade") },
+            suffix = { Text(selectedUnit.label) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Decimal,
+                imeAction = if (isLast) ImeAction.Done else ImeAction.Next,
+            ),
+            keyboardActions = KeyboardActions(
+                onNext = { focusManager.moveFocus(FocusDirection.Next) },
+                onDone = { focusManager.clearFocus() },
+            ),
+            modifier = modifier,
+        )
+    }
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        border = if (isWinner) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
-            )
-
-            OutlinedTextField(
-                value = priceStr,
-                onValueChange = onPriceChange,
-                label = { Text("Preço (R$)") },
-                placeholder = { Text("Ex: 10,99 ou 10.99") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                modifier = Modifier.fillMaxWidth(),
-            )
-
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                OutlinedTextField(
-                    value = qtyStr,
-                    onValueChange = onQtyChange,
-                    label = { Text("Quantidade") },
-                    placeholder = { Text(if (selectedUnit == UnitOption.UN) "Ex: 6" else "Ex: 500 ou 1,5") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    modifier = Modifier.weight(1f),
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
                 )
-
-                ExposedDropdownMenuBox(
-                    expanded = expanded,
-                    onExpandedChange = onExpandedChange,
-                    modifier = Modifier.width(130.dp),
-                ) {
-                    OutlinedTextField(
-                        value = selectedUnit.label,
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text("Unidade") },
-                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-                        modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, true),
+                if (isWinner) {
+                    Text(
+                        text = "✓ Mais barato",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
                     )
-                    ExposedDropdownMenu(
-                        expanded = expanded,
-                        onDismissRequest = { onExpandedChange(false) },
+                }
+            }
+
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                if (maxWidth >= 280.dp * fontScale) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        priceField(Modifier.weight(1f))
+                        qtyField(Modifier.weight(1f))
+                    }
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        priceField(Modifier.fillMaxWidth())
+                        qtyField(Modifier.fillMaxWidth())
+                    }
+                }
+            }
+
+            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                UnitOption.entries.forEachIndexed { index, option ->
+                    SegmentedButton(
+                        selected = option == selectedUnit,
+                        onClick = { onUnitSelected(option) },
+                        shape = SegmentedButtonDefaults.itemShape(index, UnitOption.entries.size),
+                        icon = {},
                     ) {
-                        UnitOption.entries.forEach { option ->
-                            DropdownMenuItem(
-                                text = { Text(option.label) },
-                                onClick = {
-                                    onUnitSelected(option)
-                                    onExpandedChange(false)
-                                },
-                            )
-                        }
+                        Text(option.label, maxLines = 1)
                     }
                 }
             }
@@ -245,6 +297,7 @@ sealed class EvaluationResult {
         val winner: Winner,
         val fairPriceOther: Double?,
         val otherProductName: String?,
+        val savingsPercent: Double?,
     ) : EvaluationResult()
 }
 
@@ -336,6 +389,11 @@ fun evaluateComparison(
         winner = winner,
         fairPriceOther = fairPriceOther,
         otherProductName = otherName,
+        savingsPercent = if (winner == Winner.TIE) {
+            null
+        } else {
+            (1.0 - minOf(unitCostA, unitCostB) / maxOf(unitCostA, unitCostB)) * 100.0
+        },
     )
 }
 
@@ -363,6 +421,11 @@ fun formatBrl(value: Double): String {
 
 fun formatUnitCosts(costA: Double, costB: Double, baseUnit: String): Pair<String, String> {
     val brLocale = Locale.forLanguageTag("pt-BR")
+    val unitRef = when (baseUnit) {
+        "kg" -> "kg"
+        "litro" -> "L"
+        else -> "un."
+    }
     val formatted2A = String.format(brLocale, "%.2f", costA)
     val formatted2B = String.format(brLocale, "%.2f", costB)
 
@@ -375,15 +438,19 @@ fun formatUnitCosts(costA: Double, costB: Double, baseUnit: String): Pair<String
             strA = String.format(brLocale, "%.${decimals}f", costA)
             strB = String.format(brLocale, "%.${decimals}f", costB)
         }
-        return Pair("R$ $strA / $baseUnit", "R$ $strB / $baseUnit")
+        return Pair("R$ $strA / $unitRef", "R$ $strB / $unitRef")
     }
 
-    val unitRef = when (baseUnit) {
-        "kg" -> "kg"
-        "litro" -> "L"
-        else -> "un."
-    }
     return Pair("R$ $formatted2A / $unitRef", "R$ $formatted2B / $unitRef")
+}
+
+fun formatPercent(value: Double): String {
+    val brLocale = Locale.forLanguageTag("pt-BR")
+    return when {
+        value < 0.1 -> "Menos de 0,1%"
+        value < 1.0 || value > 99.0 -> String.format(brLocale, "%.1f%%", value)
+        else -> String.format(brLocale, "%.0f%%", value)
+    }
 }
 
 @Composable
@@ -430,77 +497,66 @@ fun ResultSection(evaluation: EvaluationResult) {
                     )
                 }
                 is EvaluationResult.Success -> {
+                    val winnerName = when (evaluation.winner) {
+                        Winner.PRODUCT_A -> "Produto A"
+                        Winner.PRODUCT_B -> "Produto B"
+                        Winner.TIE -> null
+                    }
+                    val headline = if (winnerName != null) {
+                        "🏆 $winnerName é mais econômico!"
+                    } else {
+                        val refText = when (evaluation.baseUnitLabel) {
+                            "kg" -> "kg"
+                            "litro" -> "litro"
+                            else -> "unidade"
+                        }
+                        "🤝 Mesmo custo por $refText!"
+                    }
+
                     Text(
-                        text = "Resultado da Comparação",
-                        style = MaterialTheme.typography.titleMedium,
+                        text = headline,
+                        style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                     )
-
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Text("Custo unitário Produto A:", fontWeight = FontWeight.SemiBold)
-                        Text(evaluation.formattedCostA)
+                    evaluation.savingsPercent?.let {
+                        Text(
+                            text = "${formatPercent(it)} mais barato por unidade de medida",
+                            style = MaterialTheme.typography.titleMedium,
+                        )
                     }
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Text("Custo unitário Produto B:", fontWeight = FontWeight.SemiBold)
-                        Text(evaluation.formattedCostB)
-                    }
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
 
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-
-                    when (evaluation.winner) {
-                        Winner.PRODUCT_A -> {
-                            Text(
-                                text = "🏆 Produto A é mais econômico!",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                        }
-                        Winner.PRODUCT_B -> {
-                            Text(
-                                text = "🏆 Produto B é mais econômico!",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                        }
-                        Winner.TIE -> {
-                            val refText = when (evaluation.baseUnitLabel) {
-                                "kg" -> "kg"
-                                "litro" -> "litro"
-                                else -> "unidade"
-                            }
-                            Text(
-                                text = "🤝 Mesmo custo por $refText!",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                        }
-                    }
+                    CostRow("Produto A", evaluation.formattedCostA)
+                    CostRow("Produto B", evaluation.formattedCostB)
 
                     if (evaluation.fairPriceOther != null && evaluation.otherProductName != null) {
-                        Spacer(modifier = Modifier.height(4.dp))
-                        val otherName = evaluation.otherProductName
-                        val winnerName = if (evaluation.winner == Winner.PRODUCT_A) "Produto A" else "Produto B"
                         val formattedFairPrice = formatBrl(evaluation.fairPriceOther)
                         Text(
-                            text = "Para o $otherName ter o mesmo custo unitário do $winnerName, ele deveria custar $formattedFairPrice.",
+                            text = "Para o ${evaluation.otherProductName} ter o mesmo custo unitário do $winnerName, ele deveria custar $formattedFairPrice.",
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun CostRow(productName: String, cost: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(productName, modifier = Modifier.weight(1f))
+        Text(
+            text = cost,
+            style = MaterialTheme.typography.titleLarge,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(2f),
+        )
     }
 }
 

@@ -22,9 +22,11 @@ Um aplicativo Android moderno desenvolvido em **Jetpack Compose** e **Material 3
   - Verificação de compatibilidade de medidas (impede comparar peso com volume).
 - 🏆 **Resultado Claro e Detalhado**:
   - Exibição dos custos unitários (`R$/kg`, `R$/L` ou `R$/un.`).
-  - Destaque do produto vencedor ou aviso em caso de empate (*"Mesmo custo por..."*).
+  - Economia em porcentagem e destaque do produto vencedor ou aviso em caso de empate (*"Mesmo custo por..."*).
   - **Preço Equivalente**: Mostra quanto a opção mais cara deveria custar para ter o mesmo custo unitário da vencedora.
 - 🔍 **Precisão Decimal Adaptativa**: Se dois custos unitários diferentes parecerem iguais com 2 casas decimais, o app ajusta dinamicamente a exibição das casas decimais para evidenciar a diferença real.
+- 🌓 **Tema Claro e Escuro**: Paleta própria em verde e azul, seguindo o tema do sistema.
+- 🧹 **Limpar**: Botão na barra superior para começar uma nova comparação.
 - 🇧🇷 **Formatação Monetária**: Exibição dos valores em Reais no padrão brasileiro (`R$ X,XX`).
 
 ---
